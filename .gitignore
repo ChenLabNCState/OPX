@@ -28,6 +28,7 @@ dist/
 **/data
 **/calibration_data
 **/quam_config/quam_state
+.html
 
 # Two-qubit RB circuit cache (mirrors qua-libs)
 .rb_cache/
