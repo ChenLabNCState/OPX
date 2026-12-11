@@ -26,6 +26,7 @@ dist/
 
 # Generated QUAlibrate calibration output (mirrors qua-libs)
 **/data
+**/Data
 **/calibration_data
 **/quam_config/quam_state
 

@@ -153,7 +153,7 @@ else:
         plt.ylabel("Phase [rad]")
         plt.pause(0.1)
         plt.tight_layout()
-        #plt.show()
+        plt.show()
     # Fit the results to extract the resonance frequency
     try:
         from qualang_tools.plot.fitting import Fit
