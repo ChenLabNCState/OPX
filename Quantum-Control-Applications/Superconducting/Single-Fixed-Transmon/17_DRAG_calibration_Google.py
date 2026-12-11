@@ -118,7 +118,7 @@ qmm = trace_qmm(QuantumMachinesManager)(host=qop_ip, port=qop_port, cluster_name
 ###########################
 # Run or Simulate Program #
 ###########################
-simulate = False
+simulate = True
 
 if simulate:
     # Simulates the QUA program for the specified duration

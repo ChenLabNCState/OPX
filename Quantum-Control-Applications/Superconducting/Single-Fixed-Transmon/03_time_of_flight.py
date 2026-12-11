@@ -43,12 +43,12 @@ with program() as raw_trace_prog:
     adc_st = declare_stream(adc_trace=True)  # The stream to store the raw ADC trace
 
     with for_(n, 0, n < n_avg, n + 1):
-        # Reset the phase of the digital oscillator associated to the resonator element. Needed to average the cosine signal.
-        reset_phase("resonator")
+        # Reset the phase of the digital oscillator associated to the rr1 element. Needed to average the cosine signal.
+        reset_if_phase("rr1")
         # Sends the readout pulse and stores the raw ADC traces in the stream called "adc_st"
-        measure("readout", "resonator", adc_st)
-        # Wait for the resonator to deplete
-        wait(depletion_time * u.ns, "resonator")
+        measure("readout", "rr1", adc_st)
+        # Wait for the rr1 to deplete
+        wait(depletion_time * u.ns, "rr1")
 
     with stream_processing():
         # Will save average:

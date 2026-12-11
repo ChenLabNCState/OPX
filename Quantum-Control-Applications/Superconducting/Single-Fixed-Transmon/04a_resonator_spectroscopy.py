@@ -42,9 +42,9 @@ from qua_libs_core.telemetry import (
 # Parameters Definition
 n_avg = 1000  # The number of averages
 # The frequency sweep parameters
-f_min = 30 * u.MHz
+f_min = 65 * u.MHz
 f_max = 70 * u.MHz
-df = 100 * u.kHz
+df = 10 * u.kHz
 frequencies = np.arange(f_min, f_max + 0.1, df)  # The frequency vector (+ 0.1 to add f_max to frequencies)
 
 # Data to save
@@ -72,17 +72,17 @@ with program() as resonator_spec:
     with for_(n, 0, n < n_avg, n + 1):  # QUA for_ loop for averaging
         with for_(*from_array(f, frequencies)):  # QUA for_ loop for sweeping the frequency
             # Update the frequency of the digital oscillator linked to the resonator element
-            update_frequency("resonator", f)
+            update_frequency("rr1", f)
             # Measure the resonator (send a readout pulse and demodulate the signals to get the 'I' & 'Q' quadratures)
             measure(
                 "readout",
-                "resonator",
+                "rr1",
                 None,
                 dual_demod.full("cos", "sin", I),
                 dual_demod.full("minus_sin", "cos", Q),
             )
             # Wait for the resonator to deplete
-            wait(depletion_time * u.ns, "resonator")
+            wait(depletion_time * u.ns, "rr1")
             # Save the 'I' & 'Q' quadratures to their respective streams
             save(I, I_st)
             save(Q, Q_st)
@@ -153,6 +153,7 @@ else:
         plt.ylabel("Phase [rad]")
         plt.pause(0.1)
         plt.tight_layout()
+        plt.show()
     # Fit the results to extract the resonance frequency
     try:
         from qualang_tools.plot.fitting import Fit
@@ -163,6 +164,7 @@ else:
         plt.title(f"Resonator spectroscopy - LO = {resonator_LO / u.GHz} GHz")
         plt.xlabel("Intermediate frequency [MHz]")
         plt.ylabel(r"R=$\sqrt{I^2 + Q^2}$ [V]")
+        plt.show()
         print(f"Resonator resonance frequency to update in the config: resonator_IF = {res_spec_fit['f'][0]:.6f} MHz")
     except (Exception,):
         pass

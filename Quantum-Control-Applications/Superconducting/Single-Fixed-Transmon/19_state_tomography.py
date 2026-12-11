@@ -1,12 +1,12 @@
 """
-        SINGLE QUBIT STATE TOMOGRAPHY
-The goal of this program is to measure the projection of the Bloch vector of the qubit along the three axes of the Bloch
-sphere in order to reconstruct the full qubit state tomography.
-The qubit state preparation is left to user to define.
+        SINGLE q1_xy STATE TOMOGRAPHY
+The goal of this program is to measure the projection of the Bloch vector of the q1_xy along the three axes of the Bloch
+sphere in order to reconstruct the full q1_xy state tomography.
+The q1_xy state preparation is left to user to define.
 
 Prerequisites:
-    - Having found the resonance frequency of the resonator coupled to the qubit under study (resonator_spectroscopy).
-    - Having calibrated qubit pi pulse (x180) by running qubit, spectroscopy, rabi_chevron, power_rabi and updated the config.
+    - Having found the resonance frequency of the rr1 coupled to the q1_xy under study (rr1_spectroscopy).
+    - Having calibrated q1_xy pi pulse (x180) by running q1_xy, spectroscopy, rabi_chevron, power_rabi and updated the config.
     - Having calibrated the IQ blobs to perform state discrimination.
     - (optional) Having calibrated the readout (readout_frequency, amplitude, duration_optimization) for better SNR.
 """
@@ -178,9 +178,9 @@ telemetry = start_qca_telemetry(__file__, params=save_data_dict)
 ###################
 with program() as state_tomography:
     n = declare(int)  # QUA variable for average loop
-    state = declare(bool)  # QUA variable for the qubit state
+    state = declare(bool)  # QUA variable for the q1_xy state
     c = declare(int)  # QUA variable for switching between projections
-    state_st = declare_stream()  # Stream for the qubit state
+    state_st = declare_stream()  # Stream for the q1_xy state
     n_st = declare_stream()  # Stream for the averaging iteration 'n'
     with for_(n, 0, n < n_avg, n + 1):  # QUA for_ loop for averaging
         with for_(c, 0, c <= 2, c + 1):  # QUA for_ loop for switching between projections
@@ -188,32 +188,34 @@ with program() as state_tomography:
             with switch_(c):
                 with case_(0):  # projection along X
                     # Map the X-component of the Bloch vector onto the Z-axis (measurement axis)
-                    play("-y90", "qubit")
-                    # Align the two elements to measure after playing the qubit pulses.
-                    align("qubit", "resonator")
-                    # Measure the resonator and extract the qubit state
-                    state, _, _ = readout_macro(threshold=ge_threshold, state=state)
-                    # Wait for the qubit to decay to the ground state
-                    wait(thermalization_time * u.ns, "resonator")
-                    # Save the qubit state to its stream
+                    #play("-y90", "q1_xy")
+                    play("-x90", "q1_xy")
+                    # Align the two elements to measure after playing the q1_xy pulses.
+                    #align("q1_xy", "rr1")
+                    align("q1_xy", "rr1")
+                    # Measure the rr1 and extract the q1_xy state
+                    state, _, _ = readout_macro(threshold=ge_threshold_q1, state=state)
+                    # Wait for the q1_xy to decay to the ground state
+                    wait(thermalization_time * u.ns, "rr1")
+                    # Save the q1_xy state to its stream
                     save(state, state_st)
                 with case_(1):  # projection along Y
                     # Map the Y-component of the Bloch vector onto the Z-axis (measurement axis)
-                    play("x90", "qubit")
-                    # Align the two elements to measure after playing the qubit pulses.
-                    align("qubit", "resonator")
-                    # Measure the resonator and extract the qubit state
-                    state, _, _ = readout_macro(threshold=ge_threshold, state=state)
-                    # Wait for the qubit to decay to the ground state
-                    wait(thermalization_time * u.ns, "resonator")
-                    # Save the qubit state to its stream
+                    play("x90", "q1_xy")
+                    # Align the two elements to measure after playing the q1_xy pulses.
+                    align("q1_xy", "rr1")
+                    # Measure the rr1 and extract the q1_xy state
+                    state, _, _ = readout_macro(threshold=ge_threshold_q1, state=state)
+                    # Wait for the q1_xy to decay to the ground state
+                    wait(thermalization_time * u.ns, "rr1")
+                    # Save the q1_xy state to its stream
                     save(state, state_st)
                 with case_(2):  # projection along Z
                     # Measure the Z-component of the Bloch vector
-                    state, _, _ = readout_macro(threshold=ge_threshold, state=state)
-                    # Wait for the qubit to decay to the ground state
-                    wait(thermalization_time * u.ns, "resonator")
-                    # Save the qubit state to its stream
+                    state, _, _ = readout_macro(threshold=ge_threshold_q1, state=state)
+                    # Wait for the q1_xy to decay to the ground state
+                    wait(thermalization_time * u.ns, "rr1")
+                    # Save the q1_xy state to its stream
                     save(state, state_st)
         save(n, n_st)
 

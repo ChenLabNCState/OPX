@@ -20,8 +20,15 @@ from configuration import *
 # The QUA program #
 ###################
 with program() as hello_qua:
-    set_dc_offset("q1_z", "single", 0.153)
-    play("cw", "q1_xy")
+    with infinite_loop_():
+        wait(1000//4, "q1_xy")
+        play("cw", "q1_xy")
+
+
+    # with infinite_loop_():
+    #     play("cw", "q1_xy")
+    # set_dc_offset("q2_z", "single", 0.153)
+    # play("cw", "q1_xy")
 
 
 #####################################
@@ -35,7 +42,7 @@ qmm = trace_qmm(QuantumMachinesManager)(host=qop_ip, port=qop_port, cluster_name
 # Run or Simulate Program #
 ###########################
 
-simulate = True
+simulate = False
 
 if simulate:
     # Simulates the QUA program for the specified duration

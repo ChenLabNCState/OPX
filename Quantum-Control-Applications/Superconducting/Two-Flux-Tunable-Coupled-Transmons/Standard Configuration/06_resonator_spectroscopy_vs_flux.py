@@ -47,8 +47,8 @@ from qualang_tools.results.data_handler import DataHandler
 # Parameters Definition
 n_avg = 2000
 # The frequency sweep around the resonators' frequency "resonator_IF_q"
-span = 10 * u.MHz
-df = 100 * u.kHz
+span = 3 * u.MHz
+df = 10 * u.kHz
 dfs = np.arange(-span, +span + 0.1, df)
 # Flux bias sweep in V
 flux_min = -0.49
@@ -75,7 +75,7 @@ with program() as multi_res_spec_vs_flux:
     df = declare(int)  # QUA variable for sweeping the readout frequency detuning around the resonance
     dc = declare(fixed)  # QUA variable for sweeping the flux bias
 
-    set_dc_offset("q2_z", "single", 0)
+    # set_dc_offset("q2_z", "single", 0)
     with for_(n, 0, n < n_avg, n + 1):
         with for_(*from_array(df, dfs)):
             # Update the frequency of the two resonator elements
@@ -84,7 +84,7 @@ with program() as multi_res_spec_vs_flux:
 
             with for_(*from_array(dc, flux)):
                 # Flux sweeping
-                set_dc_offset("q1_z", "single", dc)
+                # set_dc_offset("q1_z", "single", dc)
                 set_dc_offset("q2_z", "single", dc)
                 wait(flux_settle_time * u.ns)  # Wait for the flux to settle
                 # Macro to perform multiplexed readout on the specified resonators
@@ -159,23 +159,23 @@ else:
         plt.title(f"Resonator 1 - LO: {resonator_LO / u.GHz} GHz")
         plt.ylabel("Readout IF [MHz]")
         plt.pcolor(flux, (dfs + resonator_IF_q1) / u.MHz, R1)
-        plt.axhline(resonator_IF_q1 / u.MHz, color="k")
+        # plt.axhline(resonator_IF_q1 / u.MHz, color="k")
         plt.subplot(222)
         plt.cla()
         plt.title(f"Resonator 2 - LO: {resonator_LO / u.GHz} GHz")
         plt.pcolor(flux, (dfs + resonator_IF_q2) / u.MHz, R2)
-        plt.axhline(resonator_IF_q2 / u.MHz, color="k")
+        # plt.axhline(resonator_IF_q2 / u.MHz, color="k")
         plt.subplot(223)
         plt.cla()
         plt.xlabel("Flux bias [V]")
         plt.ylabel("Readout IF [MHz]")
         plt.pcolor(flux, (dfs + resonator_IF_q1) / u.MHz, signal.detrend(np.unwrap(phase1)))
-        plt.axhline(resonator_IF_q1 / u.MHz, color="k")
+        # plt.axhline(resonator_IF_q1 / u.MHz, color="k")
         plt.subplot(224)
         plt.cla()
         plt.xlabel("Flux bias [V]")
         plt.pcolor(flux, (dfs + resonator_IF_q2) / u.MHz, signal.detrend(np.unwrap(phase2)))
-        plt.axhline(resonator_IF_q2 / u.MHz, color="k")
+        # plt.axhline(resonator_IF_q2 / u.MHz, color="k")
         plt.tight_layout()
         plt.pause(0.1)
     # Close the quantum machines at the end in order to put all flux biases to 0 so that the fridge doesn't heat-up

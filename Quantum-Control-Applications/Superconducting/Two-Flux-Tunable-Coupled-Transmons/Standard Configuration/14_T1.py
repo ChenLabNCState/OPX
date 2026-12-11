@@ -41,11 +41,11 @@ from qualang_tools.results.data_handler import DataHandler
 # Parameters Definition
 n_avg = 1000
 tau_min = 4  # in clock cycles
-tau_max = 10_000  # in clock cycles
-d_tau = 20  # in clock cycles
+tau_max = 50_000  # in clock cycles
+d_tau = 5  # in clock cycles
 t_delay = np.arange(tau_min, tau_max + 0.1, d_tau)  # Linear sweep
 # t_delay = np.logspace(np.log10(tau_min), np.log10(tau_max), 29)  # Log sweep
-
+# t_delay = np.logspace(np.log10(tau_min), np.log10(tau_max), 29)  # Log sweep
 # Data to save
 save_data_dict = {
     "n_avg": n_avg,
@@ -65,16 +65,27 @@ with program() as T1:
     with for_(n, 0, n < n_avg, n + 1):
         with for_(*from_array(t, t_delay)):
             # qubit 1
-            play("x180", "q1_xy")
-            wait(t, "q1_xy")
+            play('cw',"q1_xy")
+            #wait(10, "q1_xy")
+            #align()
+            frame_rotation_2pi(-0.25,'q1_xy')
+            play("cw", "q1_xy")
+            frame_rotation_2pi(0.25,'q1_xy')
+            #wait(t, "q1_xy")
             # qubit 2
-            play("x180", "q2_xy")
-            wait(t, "q2_xy")
+            play("cw", "q2_xy")
+            #wait(10,"q2_xy")
+            #align()
+            frame_rotation_2pi(-0.25,'q2_xy')
+            play("cw", "q2_xy")
+            frame_rotation_2pi(0.25,'q2_xy')
+            # wait(t, "q2_xy")
 
             # Align the elements to measure after having waited a time "tau" after the qubit pulses.
             align()
             # Measure the state of the resonators
-            multiplexed_readout(I, I_st, Q, Q_st, resonators=[1, 2], weights="rotated_")
+            multiplexed_readout(I, I_st, Q, Q_st, resonators=[1, 2], weights="rotated_",sequential=True)
+            
             # Wait for the qubit to decay to the ground state
             wait(thermalization_time * u.ns)
         # Save the averaging iteration to get the progress bar
@@ -166,7 +177,7 @@ else:
         from qualang_tools.plot.fitting import Fit
 
         fit = trace_fit(Fit())
-        plt.figure()
+        fit_fig = plt.figure()
         plt.suptitle("T1 measurement")
         plt.subplot(121)
         decay_fit = fit.T1(4 * t_delay, I1, plot=True)
@@ -196,6 +207,7 @@ else:
     save_data_dict.update({"I2_data": I2})
     save_data_dict.update({"Q2_data": Q2})
     save_data_dict.update({"fig_live": fig})
+    save_data_dict.update({"fit_fig": fit_fig})
     data_handler.additional_files = {script_name: script_name, **default_additional_files}
     data_handler.save_data(data=save_data_dict, name="_".join(script_name.split("_")[1:]).split(".")[0])
 

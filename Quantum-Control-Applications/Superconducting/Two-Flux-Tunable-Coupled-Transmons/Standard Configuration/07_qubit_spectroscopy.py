@@ -49,14 +49,14 @@ from qualang_tools.results.data_handler import DataHandler
 #   Parameters   #
 ##################
 # Parameters Definition
-n_avg = 1000  # The number of averages
+n_avg = 10000  # The number of averages
 # Adjust the pulse duration and amplitude to drive the qubit into a mixed state
-saturation_len = 10 * u.us  # In ns
+saturation_len = 100_000  # In ns
 saturation_amp = 0.5  # pre-factor to the value defined in the config - restricted to [-2; 2)
 # Qubit detuning sweep with respect to qubit_IF
 span = 10 * u.MHz
-df = 100 * u.kHz
-dfs = np.arange(-span, +span + 0.1, df)
+df = 50 * u.kHz
+dfs = np.arange(-span//2, +span//2 + 0.1, df)
 
 
 # Data to save
@@ -88,10 +88,10 @@ with program() as multi_qubit_spec:
             # Play the saturation pulse to put the qubit in a mixed state - Can adjust the amplitude on the fly [-2; 2)
             # qubit 1
             play("saturation" * amp(saturation_amp), "q1_xy", duration=saturation_len * u.ns)
-            align("q1_xy", "rr1")
+            wait((saturation_len - readout_len)//4 ,"rr1")
             # qubit 2
             play("saturation" * amp(saturation_amp), "q2_xy", duration=saturation_len * u.ns)
-            align("q2_xy", "rr2")
+            wait((saturation_len - readout_len)//4 ,"rr2")
 
             # Multiplexed readout, also saves the measurement outcomes
             multiplexed_readout(I, I_st, Q, Q_st, resonators=[1, 2])
@@ -135,7 +135,7 @@ if simulate:
     waveform_dict = waveform_report.to_dict()
     # Visualize and save the waveform report
     waveform_report.create_plot(samples, plot=True, save_path=str(Path(__file__).resolve()))
-    plt.show()
+    # plt.show()
 else:
     # Open a quantum machine to execute the QUA program
     qm = trace_open_qm(qmm.open_qm)(config)
@@ -165,7 +165,7 @@ else:
         plt.cla()
         plt.plot((dfs + qubit_IF_q1) / u.MHz, R1)
         plt.ylabel(r"$R=\sqrt{I^2 + Q^2}$ [V]")
-        plt.title(f"Qubit 1 - LO = {qubit_LO_q1 / u.GHz} GHz)")
+        plt.title(f"Qubit 1 - LO = {qubit_1_LO / u.GHz} GHz)")
         plt.subplot(223)
         plt.cla()
         plt.plot((dfs + qubit_IF_q1) / u.MHz, np.unwrap(phase1))
@@ -174,7 +174,7 @@ else:
         plt.subplot(222)
         plt.cla()
         plt.plot((dfs + qubit_IF_q2) / u.MHz, np.abs(R2))
-        plt.title(f"Qubit 2 - LO = {qubit_LO_q2 / u.GHz} GHz)")
+        plt.title(f"Qubit 2 - LO = {qubit_2_LO / u.GHz} GHz)")
         plt.subplot(224)
         plt.cla()
         plt.plot((dfs + qubit_IF_q2) / u.MHz, np.unwrap(phase2))

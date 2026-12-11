@@ -1,19 +1,18 @@
 """
-        RABI CHEVRON (AMPLITUDE VS FREQUENCY)
-This sequence involves executing the qubit pulse and measuring the state
-of the resonator across various qubit intermediate frequencies and pulse amplitudes.
-By analyzing the results, one can determine the qubit and estimate the x180 pulse amplitude for a specified duration.
+        TIME RABI
+The sequence consists in playing the qubit pulse and measuring the state of the resonator
+for different qubit pulse durations.
+The results are then post-processed to find the qubit pulse duration for the chosen amplitude.
 
 Prerequisites:
-    - Determination of the resonator's resonance frequency when coupled to the qubit of interest (referred to as "resonator_spectroscopy").
-    - Calibration of the IQ mixer connected to the qubit drive line (be it an external mixer or an Octave port).
-    - Identification of the approximate qubit frequency (referred to as "qubit_spectroscopy").
-    - Configuration of the qubit frequency and the desired pi pulse duration (labeled as "pi_len_q").
+    - Having found the resonance frequency of the resonator coupled to the qubit under study (resonator_spectroscopy).
+    - Having calibrated the IQ mixer connected to the qubit drive line (external mixer or Octave port)
+    - Having found the rough qubit frequency and pi pulse amplitude (rabi_chevron_amplitude or power_rabi).
+    - Set the qubit frequency and desired pi pulse amplitude (pi_amp_q) in the configuration.
     - Set the desired flux bias
 
-Before proceeding to the next node:
-    - Adjust the qubit frequency setting, labeled as "qubit_IF_q", in the configuration.
-    - Modify the qubit pulse amplitude setting, labeled as "pi_amp_q", in the configuration.
+Next steps before going to the next node:
+    - Update the qubit pulse duration (pi_len_q) in the configuration.
 """
 
 from qm import QuantumMachinesManager
@@ -21,6 +20,7 @@ from qua_libs_core.telemetry import (
     start_qca_telemetry,
     trace_execute,
     trace_fetching,
+    trace_fit,
     trace_get_simulated_samples,
     trace_open_qm,
     trace_qmm,
@@ -28,7 +28,7 @@ from qua_libs_core.telemetry import (
 )
 from qm.qua import *
 from qm import SimulationConfig
-from configuration import *
+from configuration_s0 import *
 import matplotlib.pyplot as plt
 from qualang_tools.loops import from_array
 from qualang_tools.results import fetching_tool
@@ -41,17 +41,14 @@ from qualang_tools.results.data_handler import DataHandler
 #   Parameters   #
 ##################
 # Parameters Definition
-n_avg = 1000  # The number of averages
-# Qubit detuning sweep with respect to qubit_IF
-dfs = np.arange(-14e6, +14e6, 0.2e6)
-# Qubit pulse amplitude sweep (as a pre-factor of the qubit pulse amplitude) - must be within [-2; 2)
-amps = np.arange(0.0, 1, 0.02)
+times = np.arange(4, 300, 4)  # In clock cycles = 4ns
+cooldown_time = 1 * u.us
+n_avg = 1000
 
 # Data to save
 save_data_dict = {
     "n_avg": n_avg,
-    "dfs": dfs,
-    "amps": amps,
+    "times": times,
     "config": config,
 }
 
@@ -60,39 +57,33 @@ telemetry = start_qca_telemetry(__file__, params=save_data_dict)
 ###################
 # The QUA program #
 ###################
-with program() as rabi_chevron:
+with program() as rabi:
     I, I_st, Q, Q_st, n, n_st = qua_declaration(nb_of_qubits=2)
-    df = declare(int)  # QUA variable for the qubit detuning
-    a = declare(fixed)  # QUA variable for the qubit pulse amplitude pre-factor
+    t = declare(int)  # QUA variable for the qubit pulse duration
 
     with for_(n, 0, n < n_avg, n + 1):
-        with for_(*from_array(df, dfs)):
-            # Update the frequency of the two qubit elements
-            update_frequency("q1_xy", df + qubit_IF_q1)
-            update_frequency("q2_xy", df + qubit_IF_q2)
-
-            with for_(*from_array(a, amps)):
-                # Play qubit pulses simultaneously
-                play("x180" * amp(a), "q1_xy")
-                play("x180" * amp(a), "q2_xy")
-                # Measure after the qubit pulses
-                align()
-                # Multiplexed readout, also saves the measurement outcomes
-                multiplexed_readout(I, I_st, Q, Q_st, resonators=[1, 2], weights="rotated_")
-                # Wait for the qubit to decay to the ground state
-                wait(thermalization_time * u.ns)
+        with for_(*from_array(t, times)):
+            # Play the qubit pulses
+            # play("x180_sq", "q1_xy", duration=t)
+            play("x180_sq", "q1_xy", duration=t)
+            # play("x180", "q2_xy", duration=t)
+            # Align the elements to measure after playing the qubit pulses.
+            align()
+            # Start using Rotated integration weights (cf. IQ_blobs.py)
+            multiplexed_readout(I, I_st, Q, Q_st, resonators=[1, 2], weights="rotated_", sequential=True)
+            # Wait for the qubit to decay to the ground state
+            wait(500000 //4 )
         # Save the averaging iteration to get the progress bar
         save(n, n_st)
 
     with stream_processing():
         n_st.save("n")
         # resonator 1
-        I_st[0].buffer(len(amps)).buffer(len(dfs)).average().save("I1")
-        Q_st[0].buffer(len(amps)).buffer(len(dfs)).average().save("Q1")
+        I_st[0].buffer(len(times)).average().save("I1")
+        Q_st[0].buffer(len(times)).average().save("Q1")
         # resonator 2
-        I_st[1].buffer(len(amps)).buffer(len(dfs)).average().save("I2")
-        Q_st[1].buffer(len(amps)).buffer(len(dfs)).average().save("Q2")
-
+        I_st[1].buffer(len(times)).average().save("I2")
+        Q_st[1].buffer(len(times)).average().save("Q2")
 
 #####################################
 #  Open Communication with the QOP  #
@@ -109,7 +100,7 @@ if simulate:
     # Simulates the QUA program for the specified duration
     simulation_config = SimulationConfig(duration=10_000)  # In clock cycles = 4ns
     # Simulate blocks python until the simulation is done
-    job = trace_simulate(qmm.simulate)(config, rabi_chevron, simulation_config)
+    job = trace_simulate(qmm.simulate)(config, rabi, simulation_config)
     # Get the simulated samples
     samples = trace_get_simulated_samples(job.get_simulated_samples)()
     # Plot the simulated samples
@@ -124,7 +115,7 @@ else:
     # Open the quantum machine
     qm = trace_open_qm(qmm.open_qm)(config)
     # Send the QUA program to the OPX, which compiles and executes it
-    job = trace_execute(qm.execute)(rabi_chevron)
+    job = trace_execute(qm.execute)(rabi)
     # Prepare the figure for live plotting
     fig = plt.figure()
     interrupt_on_close(fig, job)
@@ -140,31 +131,49 @@ else:
         I1, Q1 = u.demod2volts(I1, readout_len), u.demod2volts(Q1, readout_len)
         I2, Q2 = u.demod2volts(I2, readout_len), u.demod2volts(Q2, readout_len)
         # Plots
-        plt.suptitle("Rabi chevron")
+        plt.suptitle("Time Rabi")
         plt.subplot(221)
         plt.cla()
-        plt.pcolor(amps * pi_amp_q1, dfs, I1)
-        plt.xlabel("Qubit pulse amplitude [V]")
-        plt.ylabel("Qubit 1 detuning [MHz]")
-        plt.title(f"q1 (f_res: {(qubit_LO_q1 + qubit_IF_q1) / u.MHz} MHz)")
+        plt.plot(4 * times, I1)
+        plt.title("Qubit 1")
+        plt.ylabel("I quadrature [V]")
         plt.subplot(223)
         plt.cla()
-        plt.pcolor(amps * pi_amp_q1, dfs, Q1)
-        plt.xlabel("Qubit pulse amplitude [V]")
-        plt.ylabel("Qubit 1 detuning [MHz]")
+        plt.plot(4 * times, Q1)
+        plt.xlabel("Qubit pulse duration [ns]")
+        plt.ylabel("Q quadrature [V]")
         plt.subplot(222)
         plt.cla()
-        plt.pcolor(amps * pi_amp_q2, dfs, I2)
-        plt.title(f"q2 (f_res: {(qubit_LO_q2 + qubit_IF_q2) / u.MHz} MHz)")
-        plt.xlabel("Qubit pulse amplitude [V]")
-        plt.ylabel("Qubit 2 detuning [MHz]")
+        plt.plot(4 * times, I2)
+        plt.title("Qubit 2")
         plt.subplot(224)
         plt.cla()
-        plt.pcolor(amps * pi_amp_q2, dfs, Q2)
-        plt.xlabel("Qubit pulse amplitude [V]")
-        plt.ylabel("Qubit 2 detuning [MHz]")
+        plt.plot(4 * times, Q2)
+        plt.xlabel("Qubit pulse duration [ns]")
         plt.tight_layout()
-        plt.pause(0.1)
+        plt.pause(1.0)
+
+    # Fit the time Rabi curves
+    try:
+        from qualang_tools.plot.fitting import Fit
+
+        fit = trace_fit(Fit())
+        fit_fig = plt.figure()
+        plt.suptitle(f"Multiplexed Time Rabi")
+        plt.subplot(121)
+        fit.rabi(4 * times, I1, plot=True)
+        plt.xlabel("Qubit pulse duration [ns]")
+        plt.ylabel("I quadrature [V]")
+        plt.title("Qubit 1")
+        plt.subplot(122)
+        fit.rabi(4 * times, I2, plot=True)
+        plt.xlabel("Qubit pulse duration [ns]")
+        plt.title("Qubit 2")
+        plt.tight_layout()
+        plt.show()
+    except (Exception,):
+        pass
+
     # Close the quantum machines at the end in order to put all flux biases to 0 so that the fridge doesn't heat-up
     qm.close()
     # Save results
@@ -175,6 +184,7 @@ else:
     save_data_dict.update({"I2_data": I2})
     save_data_dict.update({"Q2_data": Q2})
     save_data_dict.update({"fig_live": fig})
+    save_data_dict.update({"fit_plot":fit_fig})
     data_handler.additional_files = {script_name: script_name, **default_additional_files}
     data_handler.save_data(data=save_data_dict, name="_".join(script_name.split("_")[1:]).split(".")[0])
 

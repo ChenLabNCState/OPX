@@ -44,11 +44,13 @@ resonator = "rr1"  # The resonator element
 n_avg = 1000  # The number of averages
 # The frequency sweep parameters
 if resonator == "rr1":
-    frequencies = np.arange(47e6, 51e6, 0.1e6)
+    frequencies = np.arange(65e6, 70e6, 0.005e6)
+elif resonator == 'rr2':
+    frequencies = np.arange(135e6, 145e6, 0.005e6)
 else:
-    frequencies = np.arange(-135e6, -128e6, 0.1e6)
+    frequencies = np.arange(205e6, 215e6, 0.01e6)
 
-
+print(readout_amp_q1)
 # Data to save
 save_data_dict = {
     "n_avg": n_avg,
@@ -78,7 +80,6 @@ with program() as resonator_spec:
             measure(
                 "readout",
                 resonator,
-                None,
                 dual_demod.full("cos", "sin", I),
                 dual_demod.full("minus_sin", "cos", Q),
             )
@@ -163,6 +164,7 @@ else:
         plt.title(f"Resonator spectroscopy for {resonator} - LO = {resonator_LO / u.GHz} GHz")
         plt.xlabel("Intermediate frequency [Hz]")
         plt.ylabel(r"R=$\sqrt{I^2 + Q^2}$ [V]")
+        plt.show()
         print(
             f"Resonator resonance IF frequency to update in the config for {resonator}: {res_spec_fit['f'][0]:.6f} MHz"
         )

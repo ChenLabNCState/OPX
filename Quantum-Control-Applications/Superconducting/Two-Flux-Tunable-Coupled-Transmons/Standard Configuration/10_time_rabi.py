@@ -41,9 +41,9 @@ from qualang_tools.results.data_handler import DataHandler
 #   Parameters   #
 ##################
 # Parameters Definition
-times = np.arange(4, 200, 2)  # In clock cycles = 4ns
+times = np.arange(4, 500, 1)  # In clock cycles = 4ns
 cooldown_time = 1 * u.us
-n_avg = 1000
+n_avg = 10000
 
 # Data to save
 save_data_dict = {
@@ -65,13 +65,13 @@ with program() as rabi:
         with for_(*from_array(t, times)):
             # Play the qubit pulses
             play("x180", "q1_xy", duration=t)
-            play("x180", "q2_xy", duration=t)
+            # play("x180", "q2_xy", duration=t)
             # Align the elements to measure after playing the qubit pulses.
             align()
             # Start using Rotated integration weights (cf. IQ_blobs.py)
-            multiplexed_readout(I, I_st, Q, Q_st, resonators=[1, 2], weights="rotated_")
+            multiplexed_readout(I, I_st, Q, Q_st, resonators=[1, 2], weights="rotated_", sequential=True)
             # Wait for the qubit to decay to the ground state
-            wait(thermalization_time * u.ns)
+            wait(500000 //4 )
         # Save the averaging iteration to get the progress bar
         save(n, n_st)
 
@@ -157,7 +157,7 @@ else:
         from qualang_tools.plot.fitting import Fit
 
         fit = trace_fit(Fit())
-        plt.figure()
+        fit_fig = plt.figure()
         plt.suptitle(f"Multiplexed Time Rabi")
         plt.subplot(121)
         fit.rabi(4 * times, I1, plot=True)
@@ -169,6 +169,7 @@ else:
         plt.xlabel("Qubit pulse duration [ns]")
         plt.title("Qubit 2")
         plt.tight_layout()
+        plt.show()
     except (Exception,):
         pass
 
@@ -182,6 +183,7 @@ else:
     save_data_dict.update({"I2_data": I2})
     save_data_dict.update({"Q2_data": Q2})
     save_data_dict.update({"fig_live": fig})
+    save_data_dict.update({"fit_plot":fit_fig})
     data_handler.additional_files = {script_name: script_name, **default_additional_files}
     data_handler.save_data(data=save_data_dict, name="_".join(script_name.split("_")[1:]).split(".")[0])
 

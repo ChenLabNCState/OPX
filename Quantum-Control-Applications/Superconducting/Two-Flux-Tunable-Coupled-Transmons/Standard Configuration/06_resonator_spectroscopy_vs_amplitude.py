@@ -44,13 +44,13 @@ from qualang_tools.results.data_handler import DataHandler
 #   Parameters   #
 ##################
 # Parameters Definition
-n_avg = 1000  # The number of averages
+n_avg = 100  # The number of averages
 # The frequency sweep around the resonators' frequency "resonator_IF_q"
-span = 10 * u.MHz
-df = 100 * u.kHz
+span = 2 * u.MHz
+df = 10 * u.kHz
 dfs = np.arange(-span, +span + 0.1, df)
 # The readout amplitude sweep (as a pre-factor of the readout amplitude) - must be within [-2; 2)
-a_min = 0.001
+a_min = 0.01
 a_max = 1.99
 amplitudes = np.geomspace(a_min, a_max, 20)
 
@@ -85,7 +85,6 @@ with program() as multi_res_spec_vs_amp:
                 measure(
                     "readout" * amp(a),
                     "rr1",
-                    None,
                     dual_demod.full("cos", "sin", I[0]),
                     dual_demod.full("minus_sin", "cos", Q[0]),
                 )
@@ -93,14 +92,13 @@ with program() as multi_res_spec_vs_amp:
                 save(I[0], I_st[0])
                 save(Q[0], Q_st[0])
 
-                # align("rr1", "rr2")  # Uncomment to measure sequentially
+                align("rr1", "rr2")  # Uncomment to measure sequentially
 
                 # resonator 2
                 wait(depletion_time * u.ns, "rr2")  # wait for the resonator to relax
                 measure(
                     "readout" * amp(a),
                     "rr2",
-                    None,
                     dual_demod.full("cos", "sin", I[1]),
                     dual_demod.full("minus_sin", "cos", Q[1]),
                 )
@@ -184,14 +182,14 @@ else:
         plt.pcolor(amplitudes * readout_amp_q1, (dfs + resonator_IF_q1) / u.MHz, R1)
         plt.xscale("log")
         plt.xlim(amplitudes[0] * readout_amp_q1, amplitudes[-1] * readout_amp_q1)
-        plt.axhline(resonator_IF_q1 / u.MHz, color="k")
+        # plt.axhline(resonator_IF_q1 / u.MHz, color="k")
         plt.subplot(222)
         plt.cla()
         plt.title(f"Resonator 2 - LO: {resonator_LO / u.GHz} GHz")
         plt.pcolor(amplitudes * readout_amp_q2, (dfs + resonator_IF_q2) / u.MHz, R2)
         plt.xscale("log")
         plt.xlim(amplitudes[0] * readout_amp_q2, amplitudes[-1] * readout_amp_q2)
-        plt.axhline(resonator_IF_q2 / u.MHz, color="k")
+        # plt.axhline(resonator_IF_q2 / u.MHz, color="k")
         plt.subplot(223)
         plt.cla()
         plt.xlabel("Readout amplitude [V]")
@@ -199,14 +197,14 @@ else:
         plt.pcolor(amplitudes * readout_amp_q1, (dfs + resonator_IF_q1) / u.MHz, signal.detrend(np.unwrap(phase1)))
         plt.xscale("log")
         plt.xlim(amplitudes[0] * readout_amp_q1, amplitudes[-1] * readout_amp_q1)
-        plt.axhline(resonator_IF_q1 / u.MHz, color="k")
+        # plt.axhline(resonator_IF_q1 / u.MHz, color="k")
         plt.subplot(224)
         plt.cla()
         plt.xlabel("Readout amplitude [V]")
         plt.pcolor(amplitudes * readout_amp_q2, (dfs + resonator_IF_q2) / u.MHz, signal.detrend(np.unwrap(phase2)))
         plt.xscale("log")
         plt.xlim(amplitudes[0] * readout_amp_q2, amplitudes[-1] * readout_amp_q2)
-        plt.axhline(resonator_IF_q2 / u.MHz, color="k")
+        # plt.axhline(resonator_IF_q2 / u.MHz, color="k")
         plt.tight_layout()
         plt.pause(0.1)
 

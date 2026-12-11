@@ -15,8 +15,8 @@ Prerequisites:
     - Specification of the expected resonator depletion time in the configuration.
 
 Before proceeding to the next node:
-    - Update the readout frequency, labeled as "resonator_IF", in the configuration.
-    - Adjust the readout amplitude, labeled as "readout_amp", in the configuration.
+    - Update the readout frequency, labeled as "resonator_IF_q1", in the configuration.
+    - Adjust the readout amplitude, labeled as "readout_amp_q1", in the configuration.
 """
 
 from qm.qua import *
@@ -44,7 +44,7 @@ from qualang_tools.results.data_handler import DataHandler
 ##################
 # Parameters Definition
 n_avg = 1000  # The number of averages
-# The frequency sweep around the resonator frequency "resonator_IF"
+# The frequency sweep around the resonator frequency "resonator_IF_q1"
 span = 10 * u.MHz
 df = 100 * u.kHz
 dfs = np.arange(-span, +span + 0.1, df)
@@ -79,7 +79,7 @@ with program() as resonator_spec_2D:
     with for_(n, 0, n < n_avg, n + 1):  # QUA for_ loop for averaging
         with for_(*from_array(df, dfs)):  # QUA for_ loop for sweeping the frequency
             # Update the frequency of the digital oscillator linked to the resonator element
-            update_frequency("resonator", df + resonator_IF)
+            update_frequency("resonator", df + resonator_IF_q1)
             with for_each_(a, amplitudes):
                 # Measure the resonator (send a readout pulse whose amplitude is rescaled by the pre-factor 'a' [-2, 2)
                 # and demodulate the signals to get the 'I' & 'Q' quadratures)
@@ -155,21 +155,21 @@ else:
         R /= row_sums[np.newaxis, :]
         # 2D spectroscopy plot
         plt.subplot(211)
-        plt.suptitle(f"Resonator spectroscopy - LO = {resonator_LO / u.GHz} GHz & IF = {resonator_IF / u.MHz} MHz")
+        plt.suptitle(f"Resonator spectroscopy - LO = {resonator_LO / u.GHz} GHz & IF = {resonator_IF_q1 / u.MHz} MHz")
         plt.cla()
         plt.title(r"$R=\sqrt{I^2 + Q^2}$ (normalized)")
-        plt.pcolor(amplitudes * readout_amp, dfs / u.MHz, R)
+        plt.pcolor(amplitudes * readout_amp_q1, dfs / u.MHz, R)
         plt.xscale("log")
-        plt.xlim(amplitudes[0] * readout_amp, amplitudes[-1] * readout_amp)
+        plt.xlim(amplitudes[0] * readout_amp_q1, amplitudes[-1] * readout_amp_q1)
         plt.ylabel("Readout detuning [MHz]")
         plt.subplot(212)
         plt.cla()
         plt.title("Phase")
-        plt.pcolor(amplitudes * readout_amp, dfs / u.MHz, signal.detrend(np.unwrap(phase)))
+        plt.pcolor(amplitudes * readout_amp_q1, dfs / u.MHz, signal.detrend(np.unwrap(phase)))
         plt.ylabel("Readout detuning [MHz]")
         plt.xlabel("Readout amplitude [V]")
         plt.xscale("log")
-        plt.xlim(amplitudes[0] * readout_amp, amplitudes[-1] * readout_amp)
+        plt.xlim(amplitudes[0] * readout_amp_q1, amplitudes[-1] * readout_amp_q1)
         plt.pause(0.1)
         plt.tight_layout()
     # Save results

@@ -42,8 +42,8 @@ from qualang_tools.results.data_handler import DataHandler
 # Parameters Definition
 n_avg = 1000  # The number of averages
 # The frequency sweep parameters (for both resonators)
-span = 12 * u.MHz  # the span around the resonant frequencies
-step = 100 * u.kHz
+span = 5 * u.MHz  # the span around the resonant frequencies
+step = 10 * u.kHz
 dfs = np.arange(-span, span, step)
 
 # Data to save

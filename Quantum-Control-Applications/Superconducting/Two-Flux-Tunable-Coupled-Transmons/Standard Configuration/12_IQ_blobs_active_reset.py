@@ -55,7 +55,7 @@ with program() as iq_blobs:
         play("x180", "q1_xy")
         # play("x180", "q2_xy")
         align()
-        multiplexed_readout(I_e, I_e_st, Q_e, Q_e_st, resonators=[1, 2], weights="rotated_")
+        multiplexed_readout(I_e, I_e_st, Q_e, Q_e_st, resonators=[1, 2], weights="rotated_", sequential=True)
 
     with stream_processing():
         # Save all streamed points for plotting the IQ blobs
